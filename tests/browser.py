@@ -9,7 +9,7 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler,
 Thread(target=server.serve_forever, daemon=True).start()
 root = f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'))
     for width in (360, 1280):
         page = browser.new_page(viewport={'width': width, 'height': 800})
         errors = []
