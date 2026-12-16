@@ -1,26 +1,320 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="가입 없이 사용하는 생활·업무·결혼 편의 도구. 계산과 파일 처리는 브라우저에서 이루어집니다."><title>AllTools — 일상을 가볍게</title><style>
-:root{color-scheme:light;--ink:#18253a;--muted:#65758a;--line:#dce4ec;--accent:#166c64;--bg:#f4f7fa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,-apple-system,'Malgun Gothic',sans-serif}header{background:white;border-bottom:1px solid var(--line)}.wrap{max-width:1120px;margin:auto;padding:0 24px}.bar{display:flex;align-items:center;justify-content:space-between;padding:17px 0;gap:12px}.brand{font-weight:850;font-size:23px;letter-spacing:-1px;color:var(--accent)}.tag{font-size:12px;color:var(--muted)}.hero{padding:42px 0 24px}h1{font-size:clamp(29px,5vw,45px);letter-spacing:-2px;line-height:1.2;margin:0 0 13px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 20px}button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:white;color:var(--ink);border-radius:9px;padding:9px 14px;font-weight:650}button:hover{border-color:var(--accent)}button.active,button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #91d5cd;outline-offset:2px}.layout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.tile{display:flex;flex-direction:column;text-align:left;padding:18px;min-height:140px;box-shadow:0 2px 5px #12283a06}.tile strong{font-size:18px;margin:7px 0}.tile small{color:var(--muted);font-weight:400}.symbol{font-size:13px;color:var(--accent);letter-spacing:1px}.panel{margin:22px 0 35px;background:white;border:1px solid var(--line);border-radius:14px;padding:24px;scroll-margin-top:15px}.panel h2{margin:0 0 6px;font-size:25px;letter-spacing:-.8px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}label{display:block;font-size:13px;font-weight:700}input,textarea,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);background:white;margin-top:5px}textarea{min-height:145px;resize:vertical}.result{padding:16px;background:#edf6f4;border-radius:10px;margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:480px;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted)}.error{color:#a02828}footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:12px} [hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:0 15px}.panel{padding:17px}.hero{padding-top:30px}}@media(max-width:400px){.layout,.fields{grid-template-columns:1fr}.tag{display:none}}
-</style></head><body><header><div class="wrap bar"><span class="brand">AllTools.</span><span class="tag">PREVIEW 01 · 무료 로컬 도구</span></div></header><main class="wrap"><section class="hero"><h1>일상을 가볍게,<br>필요한 도구는 한곳에.</h1><p>생활부터 업무, 결혼 준비까지. 가입 없이 바로 사용하세요.</p><p class="muted">개발용 미리보기 · 입력 데이터는 외부 서버로 전송하지 않습니다.</p></section><nav class="tabs" aria-label="도구 분류"><button class="active" data-filter="all">전체</button><button data-filter="life">생활</button><button data-filter="work">업무</button><button data-filter="wedding">결혼</button></nav><section class="layout" id="tiles" aria-label="도구 목록"></section><section class="panel" id="panel" aria-labelledby="tool-title"></section></main><footer><div class="wrap">AllTools · 개발용 MVP · 광고 및 결제 비활성화<br>계산 결과는 입력값을 바탕으로 한 참고용입니다. 저장 기능이 필요한 개인정보는 기기에서 직접 관리하세요.</div></footer>
-<script>
-'use strict';
-const tools=[['split','life','01 / 생활','더치페이 계산기','원 단위까지 정확하게 비용 나누기'],['loan','life','02 / 생활','단순 이자 계산기','원금과 기간을 입력해 단리 이자 확인'],['text','work','03 / 업무','글자 수 계산기','공백 포함·제외, UTF-8 바이트 확인'],['work','work','04 / 업무','근무시간 계산기','자정을 넘는 근무와 휴게시간 계산'],['guest','wedding','05 / 결혼','축의금 장부','하객·축의금·식권 관리 및 CSV 저장'],['budget','wedding','06 / 결혼','결혼 예산 계산기','항목별 지출 및 예산 잔액 확인']];
-const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ko-KR'), won=n=>fmt(n)+'원';let active='split',filter='all',guests=[];
-const field=(id,label,val='',type='number',attrs='')=>`<label for="${id}">${label}<input id="${id}" type="${type}" value="${val}" ${attrs}></label>`;
-const result=()=>'<div class="result" id="result" role="status" aria-live="polite"></div>';
-const num=(id,{int=false,min=0,max=Number.MAX_SAFE_INTEGER}={})=>{let raw=$(id).value,n=Number(raw);if(raw.trim()===''||!Number.isFinite(n)||n<min||n>max||(int&&!Number.isSafeInteger(n)))throw Error('입력값 범위를 확인해 주세요.');return n};
-const out=s=>{$('result').textContent=s;$('result').classList.remove('error')};const run=fn=>{try{fn()}catch(e){$('result').textContent=e.message;$('result').classList.add('error')}};
-const drawTiles=()=>{$('tiles').replaceChildren();for(const [id,cat,tag,title,desc] of tools){if(filter!=='all'&&cat!==filter)continue;let b=document.createElement('button');b.className='tile';b.dataset.tool=id;b.setAttribute('aria-pressed',String(id===active));b.innerHTML=`<span class="symbol">${tag}</span><strong>${title}</strong><small>${desc}</small>`;b.onclick=()=>openTool(id,true);$('tiles').append(b)}};
-document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});if(filter!=='all'&&!tools.some(t=>t[0]===active&&t[1]===filter))openTool(tools.find(t=>t[1]===filter)[0]);else drawTiles()});
-function openTool(id,scroll=false){active=id;drawTiles();let t=tools.find(t=>t[0]===id);$('panel').innerHTML=`<h2 id="tool-title" tabindex="-1">${t[3]}</h2><p class="muted">${t[4]}</p>`;let p=$('panel');const add=html=>p.insertAdjacentHTML('beforeend',html);let calc;
-if(id==='split'){add(`<div class="fields">${field('amount','총 금액 (원)',50000,'number','min="0" step="1"')}${field('people','인원 (명)',3,'number','min="1" step="1"')}</div>${result()}`);calc=()=>{let a=num('amount',{int:true,max:1e12}),n=num('people',{int:true,min:1,max:1e6}),q=Math.floor(a/n),r=a%n;out(r?`${fmt(r)}명 × ${won(q+1)}\n${fmt(n-r)}명 × ${won(q)}\n합계 ${won(a)}`:`1인당 ${won(q)}\n합계 ${won(a)}`)}}
-if(id==='loan'){add(`<div class="fields">${field('principal','원금 (원)',1000000)}${field('rate','연이율 (%)',5,'number','step="any"')}${field('days','기간 (일)',365,'number','step="1"')}</div><p class="muted">단리·365일 기준, 세금·수수료·상환 일정 제외.</p>${result()}`);calc=()=>{let a=num('principal',{int:true,max:1e12}),r=num('rate',{max:1000}),d=num('days',{int:true,max:36500}),i=Math.round(a*r/100*d/365);out(`이자 ${won(i)}\n원리금 합계 ${won(a+i)}`)}}
-if(id==='text'){add(`<label for="content">텍스트 입력</label><textarea id="content" placeholder="문장을 입력하거나 붙여넣으세요."></textarea>${result()}`);calc=()=>{let s=$('content').value;out(`공백 포함 ${fmt([...s].length)}자\n공백 제외 ${fmt([...s.replace(/\s/gu,'')].length)}자\nUTF-8 ${fmt(new TextEncoder().encode(s).length)}바이트`)} }
-if(id==='work'){add(`<div class="fields">${field('start','시작 시간','09:00','time')}${field('end','종료 시간','18:00','time')}${field('break','휴게시간 (분)',60,'number','min="0" step="1"')}</div><p class="muted">종료 시간이 시작보다 이르면 다음 날 종료로 계산합니다. 동일 시간은 0분입니다.</p>${result()}`);calc=()=>{const tm=id=>{let s=$(id).value;if(!/^\d\d:\d\d$/.test(s))throw Error('시간을 입력해 주세요.');let [h,m]=s.split(':').map(Number);return h*60+m};let s=tm('start'),e=tm('end'),b=num('break',{int:true,max:1440}),d=e-s;if(d<0)d+=1440;if(b>d)throw Error('휴게시간이 전체 시간보다 길 수 없습니다.');let m=d-b;out(`실근무 ${Math.floor(m/60)}시간 ${m%60}분\n총 ${fmt(m)}분`)}}
-if(id==='budget'){add(`<div class="fields">${field('total','전체 예산 (원)',20000000)}${field('venue','예식장',8000000)}${field('studio','스드메',2500000)}${field('travel','신혼여행',3000000)}${field('gift','예물·예단',2000000)}${field('other','기타',1000000)}</div>${result()}`);calc=()=>{let total=num('total',{int:true,max:1e12}),sum=['venue','studio','travel','gift','other'].reduce((a,x)=>a+num(x,{int:true,max:1e12}),0);out(`지출 합계 ${won(sum)}\n${total>=sum?'남은 예산':'초과 지출'} ${won(Math.abs(total-sum))}`)}}
-if(id==='guest'){add(`<p class="muted">장부는 현재 열린 페이지에만 유지됩니다. 새로고침 전에 CSV를 저장하세요. 실제 개인정보 대신 테스트 데이터를 권장합니다.</p><form id="guestform"><div class="fields">${field('guestname','이름','','text','maxlength="60" required')}${field('giftamount','축의금 (원)',100000,'number','min="0" step="1" required')}${field('adults','대인 식권',1,'number','min="0" step="1" required')}${field('children','소인 식권',0,'number','min="0" step="1" required')}</div><button class="primary" type="submit">장부에 추가</button></form>${result()}<div class="tablewrap"><table><thead><tr><th>순번</th><th>이름</th><th>축의금</th><th>대인</th><th>소인</th><th>관리</th></tr></thead><tbody id="guestrows"></tbody></table></div><div class="actions"><button id="export">CSV 다운로드</button><button id="clear">전체 삭제</button></div>`);$('guestform').onsubmit=e=>{e.preventDefault();run(()=>{let name=$('guestname').value.trim();if(!name)throw Error('이름을 입력해 주세요.');guests.push({name,amount:num('giftamount',{int:true,max:1e12}),adults:num('adults',{int:true,max:1000}),children:num('children',{int:true,max:1000})});$('guestname').value='';drawGuests()})};$('export').onclick=()=>{if(!guests.length){out('저장할 장부가 없습니다.');return}let rows=[['순번','이름','축의금','대인','소인'],...guests.map((g,i)=>[i+1,g.name,g.amount,g.adults,g.children])];let url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='alltools-guestbook.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('clear').onclick=()=>{if(confirm('현재 장부를 모두 삭제할까요?')){guests=[];drawGuests()}};drawGuests()}
-if(calc){p.querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input',()=>run(calc)));run(calc)}if(scroll){p.scrollIntoView({behavior:'smooth'});$('tool-title').focus({preventScroll:true})}}
-function csvCell(v){let s=String(v);if(typeof v==='string'&&/^[\s\uFEFF]*[=+\-@\t\r\n]/u.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
-function drawGuests(){let body=$('guestrows');body.replaceChildren();guests.forEach((g,i)=>{let tr=document.createElement('tr');[i+1,g.name,won(g.amount),g.adults,g.children].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});let td=document.createElement('td'),b=document.createElement('button');b.textContent='삭제';b.setAttribute('aria-label',`${i+1}번 삭제`);b.onclick=()=>{guests.splice(i,1);drawGuests()};td.append(b);tr.append(td);body.append(tr)});out(`${fmt(guests.length)}건 · 축의금 ${won(guests.reduce((a,g)=>a+g.amount,0))}\n대인 ${fmt(guests.reduce((a,g)=>a+g.adults,0))}장 · 소인 ${fmt(guests.reduce((a,g)=>a+g.children,0))}장`)}
-openTool('split');
-</script></body></html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="가입 없이 사용하는 생활·업무·결혼 편의 도구. 계산과 파일 처리는 브라우저에서 이루어집니다."
+    />
+    <title>AllTools — 일상을 가볍게</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #18253a;
+        --muted: #506076;
+        --line: #dce4ec;
+        --accent: #166c64;
+        --bg: #f4f7fa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.65 system-ui,
+          -apple-system,
+          "Malgun Gothic",
+          sans-serif;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: auto;
+        padding: 0 24px;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 17px 0;
+        gap: 12px;
+      }
+      .brand {
+        font-weight: 850;
+        font-size: 23px;
+        letter-spacing: -1px;
+        color: var(--accent);
+      }
+      .tag {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .hero {
+        padding: 42px 0 24px;
+      }
+      h1 {
+        font-size: clamp(29px, 5vw, 45px);
+        letter-spacing: -2px;
+        line-height: 1.2;
+        margin: 0 0 13px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 10px 0 20px;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: white;
+        color: var(--ink);
+        border-radius: 9px;
+        padding: 9px 14px;
+        font-weight: 650;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.active,
+      button.primary {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #166c64;
+        outline-offset: 2px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+        padding: 18px;
+        min-height: 140px;
+        box-shadow: 0 2px 5px #12283a06;
+      }
+      .tile strong {
+        font-size: 18px;
+        margin: 7px 0;
+      }
+      .tile small {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .symbol {
+        font-size: 13px;
+        color: var(--accent);
+        letter-spacing: 1px;
+      }
+      .panel {
+        margin: 22px 0 35px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 24px;
+        scroll-margin-top: 15px;
+      }
+      .panel h2 {
+        margin: 0 0 6px;
+        font-size: 25px;
+        letter-spacing: -0.8px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: var(--ink);
+        background: white;
+        margin-top: 5px;
+      }
+      textarea {
+        min-height: 145px;
+        resize: vertical;
+      }
+      .result {
+        padding: 16px;
+        background: #edf6f4;
+        border-radius: 10px;
+        margin: 14px 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .tablewrap {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 480px;
+        font-size: 14px;
+      }
+      td,
+      th {
+        padding: 8px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+      }
+      .error {
+        color: #a02828;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 22px 0 34px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 760px) {
+        .layout {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .wrap {
+          padding: 0 15px;
+        }
+        .panel {
+          padding: 17px;
+        }
+        .hero {
+          padding-top: 30px;
+        }
+      }
+      @media (max-width: 400px) {
+        .layout,
+        .fields {
+          grid-template-columns: 1fr;
+        }
+        .tag {
+          display: none;
+        }
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 4px;
+      }
+      .tile[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: #edf6f4;
+        box-shadow: inset 4px 0 var(--accent);
+      }
+      .result {
+        font-weight: 650;
+        font-size: 17px;
+      }
+      body[data-tool-id] .layout,
+      body[data-tool-id] .tabs {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        .fields {
+          grid-template-columns: 1fr;
+        }
+        .tile {
+          padding: 12px;
+          min-height: 44px;
+        }
+        .tile small {
+          display: none;
+        }
+        .tile strong {
+          font-size: 16px;
+        }
+        .layout {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="index.html">AllTools.</a
+        ><span class="tag">PREVIEW 01 · 무료 로컬 도구</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <h1>일상을 가볍게,<br />필요한 도구는 한곳에.</h1>
+        <p>생활부터 업무, 결혼 준비까지. 가입 없이 바로 사용하세요.</p>
+        <p class="muted">
+          개발용 미리보기 · 입력 데이터는 외부 서버로 전송하지 않습니다.
+        </p>
+      </section>
+      <nav class="tabs" aria-label="도구 분류">
+        <button class="active" aria-pressed="true" data-filter="all">
+          전체</button
+        ><button data-filter="life">생활</button
+        ><button data-filter="work">업무</button
+        ><button data-filter="wedding">결혼</button>
+      </nav>
+      <section class="layout" id="tiles" aria-label="도구 목록"></section>
+      <section class="panel" id="panel" aria-labelledby="tool-title"></section>
+      <!-- links -->
+    </main>
+    <footer>
+      <div class="wrap">
+        AllTools · 개발용 MVP · 광고 및 결제 비활성화<br />계산 결과는 입력값을
+        바탕으로 한 참고용입니다. 저장 기능이 필요한 개인정보는 기기에서 직접
+        관리하세요.
+      </div>
+    </footer>
+    <script src="core.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
